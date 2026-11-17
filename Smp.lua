@@ -1091,16 +1091,18 @@ local function startAntiWhip()
 
         -- لا نتدخل بالحركة الطبيعية إلا إذا ظهر اندفاع زائد واضح
         if extraVelocity.Magnitude > KNOCKBACK_THRESHOLD then
+    root.AssemblyLinearVelocity = Vector3.new(
+        expectedVelocity.X,
+        currentVelocity.Y,
+        expectedVelocity.Z
+    )
 
-            -- نعيد السرعة الأفقية إلى الحركة المطلوبة
-            -- ونترك سرعة القفز والسقوط العمودية كما هي
-            root.AssemblyLinearVelocity = Vector3.new(
-                expectedVelocity.X,
-                currentVelocity.Y,
-                expectedVelocity.Z
-            )
-        end
-    end)
+    -- مقاومة دوران السوط
+    local angularVelocity = root.AssemblyAngularVelocity
+
+    if angularVelocity.Magnitude > 2 then
+        root.AssemblyAngularVelocity = Vector3.zero
+    end
 end
 
 antiButton.Activated:Connect(function()
