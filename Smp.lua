@@ -923,7 +923,7 @@ label(
 
 label(
     antiPage,
-    "أنظمة الاختبار ومراقبة التأثيرات",
+    "أنظمة الحماية ومقاومة التأثيرات",
     UDim2.new(1, -24, 0, 20),
     UDim2.fromOffset(12, 42),
     10,
@@ -961,7 +961,7 @@ label(
 
 label(
     antiCard,
-    "اختبار محلي لرصد اندفاع الشخصية",
+    "مقاومة الاندفاع والدفع",
     UDim2.new(1, -120, 0, 25),
     UDim2.fromOffset(13, 40),
     9,
@@ -1010,7 +1010,7 @@ local antiStatus = label(
 
 local speedLabel = label(
     antiStatusCard,
-    "سرعة الشخصية: 0",
+    "مقاومة الدفع: غير مفعّلة",
     UDim2.new(1, -24, 0, 22),
     UDim2.fromOffset(12, 57),
     10,
@@ -1018,14 +1018,15 @@ local speedLabel = label(
 )
 
 --==================================================
--- ANTI-WHIP DIAGNOSTIC
+-- ANTI-WHIP PROTECTION
 --==================================================
 
 local antiConnection = nil
-local lastSpeed = 0
-local peakSpeed = 0
 
-local function stopAntiTest()
+-- مقدار الاندفاع الزائد الذي يبدأ عنده التصحيح
+local KNOCKBACK_THRESHOLD = 18
+
+local function stopAntiWhip()
     if antiConnection then
         antiConnection:Disconnect()
         antiConnection = nil
@@ -1039,67 +1040,74 @@ local function stopAntiTest()
     antiStatus.Text = "الحالة: متوقف"
     antiStatus.TextColor3 = COLORS.Red
 
-    speedLabel.Text = "سرعة الشخصية: 0"
+    speedLabel.Text = "مقاومة الدفع: غير مفعّلة"
 end
 
-local function startAntiTest()
+local function startAntiWhip()
+    -- منع تكرار اتصالات Heartbeat
     if antiConnection then
         antiConnection:Disconnect()
+        antiConnection = nil
     end
 
     antiEnabled = true
-    peakSpeed = 0
 
     antiButton.Text = "إيقاف"
     antiButton.BackgroundColor3 = COLORS.Red
 
-    antiStatus.Text = "الحالة: مراقبة الاندفاع"
+    antiStatus.Text = "الحالة: الحماية تعمل"
     antiStatus.TextColor3 = COLORS.Green
+
+    speedLabel.Text = "مقاومة الاندفاع مفعّلة"
 
     antiConnection = RunService.Heartbeat:Connect(function()
         if not antiEnabled then return end
 
         local character = player.Character
-        local root = character and character:FindFirstChild(
-            "HumanoidRootPart"
-        )
+        if not character then return end
 
-        if not root then
-            speedLabel.Text = "الشخصية غير متاحة"
-            return
-        end
+        local humanoid = character:FindFirstChildOfClass("Humanoid")
+        local root = character:FindFirstChild("HumanoidRootPart")
 
-        local velocity = root.AssemblyLinearVelocity
-        local horizontalSpeed = Vector3.new(
-            velocity.X,
+        if not humanoid or not root then return end
+        if humanoid.Health <= 0 then return end
+
+        -- سرعة الحركة الطبيعية التي يطلبها اللاعب
+        local moveDirection = humanoid.MoveDirection
+
+        local expectedVelocity = moveDirection * humanoid.WalkSpeed
+
+        -- السرعة الحالية أفقياً فقط
+        local currentVelocity = root.AssemblyLinearVelocity
+
+        local horizontalVelocity = Vector3.new(
+            currentVelocity.X,
             0,
-            velocity.Z
-        ).Magnitude
-
-        lastSpeed = horizontalSpeed
-        peakSpeed = math.max(peakSpeed, horizontalSpeed)
-
-        speedLabel.Text = string.format(
-            "السرعة: %.1f  |  أعلى سرعة: %.1f",
-            lastSpeed,
-            peakSpeed
+            currentVelocity.Z
         )
 
-        if horizontalSpeed > 45 then
-            antiStatus.Text = "تنبيه: اندفاع مرتفع مرصود"
-            antiStatus.TextColor3 = COLORS.Red
-        else
-            antiStatus.Text = "الحالة: المراقبة تعمل"
-            antiStatus.TextColor3 = COLORS.Green
+        -- مقدار الفرق بين الحركة الطبيعية والحركة الحالية
+        local extraVelocity = horizontalVelocity - expectedVelocity
+
+        -- لا نتدخل بالحركة الطبيعية إلا إذا ظهر اندفاع زائد واضح
+        if extraVelocity.Magnitude > KNOCKBACK_THRESHOLD then
+
+            -- نعيد السرعة الأفقية إلى الحركة المطلوبة
+            -- ونترك سرعة القفز والسقوط العمودية كما هي
+            root.AssemblyLinearVelocity = Vector3.new(
+                expectedVelocity.X,
+                currentVelocity.Y,
+                expectedVelocity.Z
+            )
         end
     end)
 end
 
 antiButton.Activated:Connect(function()
     if antiEnabled then
-        stopAntiTest()
+        stopAntiWhip()
     else
-        startAntiTest()
+        startAntiWhip()
     end
 end)
 
@@ -1112,7 +1120,7 @@ player.CharacterAdded:Connect(function()
         task.wait(1)
 
         if antiEnabled then
-            startAntiTest()
+            startAntiWhip()
         end
     end
 end)
