@@ -786,6 +786,32 @@ local function startAntiWhip()
 
         if not humanoid or not root then return end
         if humanoid.Health <= 0 then return end
+-- منع سقوط الشخصية بسبب ضربة السوط
+humanoid.PlatformStand = false
+
+humanoid:SetStateEnabled(
+    Enum.HumanoidStateType.FallingDown,
+    false
+)
+
+humanoid:SetStateEnabled(
+    Enum.HumanoidStateType.Ragdoll,
+    false
+)
+
+humanoid:SetStateEnabled(
+    Enum.HumanoidStateType.PlatformStanding,
+    false
+)
+
+local state = humanoid:GetState()
+
+if state == Enum.HumanoidStateType.FallingDown
+    or state == Enum.HumanoidStateType.Ragdoll
+    or state == Enum.HumanoidStateType.PlatformStanding then
+
+    humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+end
 
         local currentVelocity = root.AssemblyLinearVelocity
 
