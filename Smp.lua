@@ -899,7 +899,7 @@ local HD_PREFIX = ";"
 -- الحصول على Remote الخاص بـ HD Admin
 local function getHDRemote()
     local hdClient = ReplicatedStorage:WaitForChild(
-        "HDAdminHDClient";
+        "HDAdminHDClient",
         10
     )
 
