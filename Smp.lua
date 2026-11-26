@@ -894,12 +894,12 @@ local cuffCooldown = false
 local cuffConnections = {}
 
 -- بادئة أوامر HD Admin
-local HD_PREFIX = ","
+local HD_PREFIX = ";"
 
 -- الحصول على Remote الخاص بـ HD Admin
 local function getHDRemote()
     local hdClient = ReplicatedStorage:WaitForChild(
-        "HDAdminHDClient",
+        "HDAdminHDClient";
         10
     )
 
@@ -938,7 +938,7 @@ local function executeHDRespawn()
         if hdRemote then
             pcall(function()
                 hdRemote:InvokeServer(
-                    HD_PREFIX .. "re me"
+                    HD_PREFIX .. ";re me"
                 )
             end)
         end
