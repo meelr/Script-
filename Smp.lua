@@ -718,7 +718,7 @@ local antiEnabled = false
 local antiButton = makeButton(antiCard, "تشغيل", UDim2.fromOffset(86, 36), UDim2.new(1, -98, 0.5, -18), COLORS.Green)
 
 local antiStatusCard = new("Frame", {
-    Size = UDim2.new(1, -24, 0, 95),
+    Size = UDim2.new(1, -24, 0, 145),
     Position = UDim2.fromOffset(12, 201),
     BackgroundColor3 = COLORS.Panel,
     BorderSizePixel = 0,
@@ -732,6 +732,36 @@ label(antiStatusCard, "ANTI-WHIP STATUS", UDim2.new(1, -24, 0, 20), UDim2.fromOf
 local antiStatus = label(antiStatusCard, "الحالة: متوقف", UDim2.new(1, -24, 0, 24), UDim2.fromOffset(12, 31), 11, COLORS.Red)
 
 local speedLabel = label(antiStatusCard, "مقاومة الدفع: غير مفعّلة", UDim2.new(1, -24, 0, 22), UDim2.fromOffset(12, 57), 10, COLORS.Text)
+
+--==================================================
+-- ANTI-CUFF UI
+--==================================================
+
+label(
+    antiStatusCard,
+    "مضاد الكلبشات",
+    UDim2.new(1, -115, 0, 25),
+    UDim2.fromOffset(12, 98),
+    11,
+    COLORS.Text
+)
+
+local cuffButton = makeButton(
+    antiStatusCard,
+    "تشغيل",
+    UDim2.fromOffset(86, 32),
+    UDim2.new(1, -98, 0, 94),
+    COLORS.Green
+)
+
+local cuffStatus = label(
+    antiStatusCard,
+    "الحالة: متوقف",
+    UDim2.new(1, -115, 0, 18),
+    UDim2.fromOffset(12, 121),
+    9,
+    COLORS.Red
+)
 
 --==================================================
 -- ANTI-WHIP PROTECTION
@@ -786,32 +816,33 @@ local function startAntiWhip()
 
         if not humanoid or not root then return end
         if humanoid.Health <= 0 then return end
--- منع سقوط الشخصية بسبب ضربة السوط
-humanoid.PlatformStand = false
 
-humanoid:SetStateEnabled(
-    Enum.HumanoidStateType.FallingDown,
-    false
-)
+        -- منع سقوط الشخصية بسبب ضربة السوط
+        humanoid.PlatformStand = false
 
-humanoid:SetStateEnabled(
-    Enum.HumanoidStateType.Ragdoll,
-    false
-)
+        humanoid:SetStateEnabled(
+            Enum.HumanoidStateType.FallingDown,
+            false
+        )
 
-humanoid:SetStateEnabled(
-    Enum.HumanoidStateType.PlatformStanding,
-    false
-)
+        humanoid:SetStateEnabled(
+            Enum.HumanoidStateType.Ragdoll,
+            false
+        )
 
-local state = humanoid:GetState()
+        humanoid:SetStateEnabled(
+            Enum.HumanoidStateType.PlatformStanding,
+            false
+        )
 
-if state == Enum.HumanoidStateType.FallingDown
-    or state == Enum.HumanoidStateType.Ragdoll
-    or state == Enum.HumanoidStateType.PlatformStanding then
+        local state = humanoid:GetState()
 
-    humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
-end
+        if state == Enum.HumanoidStateType.FallingDown
+            or state == Enum.HumanoidStateType.Ragdoll
+            or state == Enum.HumanoidStateType.PlatformStanding then
+
+            humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+        end
 
         local currentVelocity = root.AssemblyLinearVelocity
 
@@ -853,15 +884,191 @@ antiButton.Activated:Connect(function()
 end)
 
 --==================================================
+-- ANTI-CUFF PROTECTION | HD ADMIN RE
+--==================================================
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local antiCuffEnabled = false
+local cuffCooldown = false
+local cuffConnections = {}
+
+-- بادئة أوامر HD Admin
+local HD_PREFIX = ","
+
+-- الحصول على Remote الخاص بـ HD Admin
+local function getHDRemote()
+    local hdClient = ReplicatedStorage:WaitForChild(
+        "HDAdminHDClient",
+        10
+    )
+
+    if not hdClient then
+        return nil
+    end
+
+    local signals = hdClient:WaitForChild(
+        "Signals",
+        5
+    )
+
+    if not signals then
+        return nil
+    end
+
+    return signals:WaitForChild(
+        "RequestCommandSilent",
+        5
+    )
+end
+
+local hdRemote = getHDRemote()
+
+-- تنفيذ أمر RE على نفسك
+local function executeHDRespawn()
+    if cuffCooldown then return end
+
+    cuffCooldown = true
+
+    task.spawn(function()
+        if not hdRemote or not hdRemote.Parent then
+            hdRemote = getHDRemote()
+        end
+
+        if hdRemote then
+            pcall(function()
+                hdRemote:InvokeServer(
+                    HD_PREFIX .. "re me"
+                )
+            end)
+        end
+
+        task.wait(5)
+        cuffCooldown = false
+    end)
+end
+
+-- فحص وجود الكلبشة
+local function isCuffObject(object)
+    local objectName = object.Name:lower()
+
+    if objectName:find("handcuff")
+        or objectName:find("cuff")
+        or objectName:find("arrest") then
+
+        return true
+    end
+
+    if object:IsA("HingeConstraint")
+        or object:IsA("RopeConstraint") then
+
+        return true
+    end
+
+    return false
+end
+
+-- إزالة اتصالات الشخصية السابقة
+local function clearCuffConnections()
+    for _, connection in ipairs(cuffConnections) do
+        connection:Disconnect()
+    end
+
+    table.clear(cuffConnections)
+end
+
+-- مراقبة الشخصية
+local function monitorCuff(character)
+    clearCuffConnections()
+
+    if not antiCuffEnabled or not character then
+        return
+    end
+
+    -- مراقبة إضافة أدوات أو قيود الكلبشة
+    table.insert(
+        cuffConnections,
+        character.DescendantAdded:Connect(function(object)
+            if not antiCuffEnabled then return end
+
+            if isCuffObject(object) then
+                executeHDRespawn()
+            end
+        end)
+    )
+
+    -- مراقبة تجميد سرعة اللاعب
+    local humanoid = character:WaitForChild(
+        "Humanoid",
+        5
+    )
+
+    if humanoid then
+        table.insert(
+            cuffConnections,
+            humanoid:GetPropertyChangedSignal("WalkSpeed"):Connect(function()
+                if not antiCuffEnabled then return end
+
+                if humanoid.WalkSpeed == 0 then
+                    executeHDRespawn()
+                end
+            end)
+        )
+    end
+
+    -- فحص القيود الموجودة مسبقاً
+    for _, object in ipairs(character:GetDescendants()) do
+        if isCuffObject(object) then
+            executeHDRespawn()
+            break
+        end
+    end
+end
+
+-- تشغيل وإيقاف المضاد
+cuffButton.Activated:Connect(function()
+    antiCuffEnabled = not antiCuffEnabled
+
+    if antiCuffEnabled then
+        cuffButton.Text = "إيقاف"
+        cuffButton.BackgroundColor3 = COLORS.Red
+
+        cuffStatus.Text = "الحالة: الحماية تعمل"
+        cuffStatus.TextColor3 = COLORS.Green
+
+        if player.Character then
+            monitorCuff(player.Character)
+        end
+    else
+        cuffButton.Text = "تشغيل"
+        cuffButton.BackgroundColor3 = COLORS.Green
+
+        cuffStatus.Text = "الحالة: متوقف"
+        cuffStatus.TextColor3 = COLORS.Red
+
+        clearCuffConnections()
+    end
+end)
+
+--==================================================
 -- RESPAWN HANDLING
 --==================================================
 
-player.CharacterAdded:Connect(function()
+player.CharacterAdded:Connect(function(character)
+
     if antiEnabled then
         task.wait(1)
 
         if antiEnabled then
             startAntiWhip()
+        end
+    end
+
+    if antiCuffEnabled then
+        task.wait(0.5)
+
+        if antiCuffEnabled then
+            monitorCuff(character)
         end
     end
 end)
