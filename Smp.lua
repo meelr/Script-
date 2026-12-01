@@ -1,6 +1,6 @@
 
 --==================================================
--- MILLER PANEL V2 | CONTROL CENTER
+-- MILLER PANEL V3 | PREMIUM CONTROL CENTER
 -- Developer: Miller
 -- Status: Script Under Testing
 --==================================================
@@ -8,38 +8,51 @@
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local mouse = player:GetMouse()
 
 --==================================================
+-- SETTINGS
+--==================================================
+
+local SETTINGS = {
+    IconImage = "rbxassetid://0", -- ضع ID صورة الشبح هنا
+    VoidDuration = 3,
+}
+
+--==================================================
 -- CLEANUP
 --==================================================
 
 local oldGui = playerGui:FindFirstChild("ControlPanelGui")
-if oldGui then oldGui:Destroy() end
+if oldGui then
+    oldGui:Destroy()
+end
 
 --==================================================
 -- COLORS
 --==================================================
 
 local COLORS = {
-    Background = Color3.fromRGB(11, 14, 23),
-    Panel = Color3.fromRGB(19, 23, 35),
-    Sidebar = Color3.fromRGB(15, 19, 30),
-    Card = Color3.fromRGB(27, 33, 49),
-    Input = Color3.fromRGB(22, 28, 42),
+    Background = Color3.fromRGB(10, 11, 18),
+    Panel = Color3.fromRGB(17, 19, 30),
+    Sidebar = Color3.fromRGB(13, 15, 25),
+    Card = Color3.fromRGB(24, 27, 42),
+    Input = Color3.fromRGB(20, 23, 36),
 
-    Accent = Color3.fromRGB(126, 100, 255),
-    Blue = Color3.fromRGB(65, 145, 255),
-    Green = Color3.fromRGB(43, 205, 145),
-    Red = Color3.fromRGB(240, 80, 105),
-    Purple = Color3.fromRGB(170, 115, 255),
+    Accent = Color3.fromRGB(145, 95, 255),
+    AccentDark = Color3.fromRGB(92, 55, 190),
+    Blue = Color3.fromRGB(75, 145, 255),
+    Green = Color3.fromRGB(48, 210, 150),
+    Red = Color3.fromRGB(245, 78, 105),
+    Purple = Color3.fromRGB(180, 110, 255),
 
-    Text = Color3.fromRGB(242, 245, 255),
-    Muted = Color3.fromRGB(145, 157, 180),
-    Border = Color3.fromRGB(48, 57, 79),
+    Text = Color3.fromRGB(245, 245, 255),
+    Muted = Color3.fromRGB(135, 145, 170),
+    Border = Color3.fromRGB(48, 48, 72),
 }
 
 --==================================================
@@ -63,12 +76,20 @@ local function round(obj, radius)
     }, obj)
 end
 
-local function outline(obj, color, transparency)
+local function outline(obj, color, transparency, thickness)
     new("UIStroke", {
         Color = color or COLORS.Border,
         Transparency = transparency or 0,
-        Thickness = 1
+        Thickness = thickness or 1
     }, obj)
+end
+
+local function tween(obj, properties, duration)
+    TweenService:Create(
+        obj,
+        TweenInfo.new(duration or 0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+        properties
+    ):Play()
 end
 
 local function label(parent, text, size, position, fontSize, color)
@@ -95,11 +116,24 @@ local function makeButton(parent, text, size, position, color)
         TextColor3 = COLORS.Text,
         TextSize = 11,
         Font = Enum.Font.GothamSemibold,
-        AutoButtonColor = true,
+        AutoButtonColor = false,
         BorderSizePixel = 0,
     }, parent)
 
     round(btn, 9)
+
+    btn.MouseEnter:Connect(function()
+        tween(btn, {
+            BackgroundTransparency = 0.12
+        }, 0.15)
+    end)
+
+    btn.MouseLeave:Connect(function()
+        tween(btn, {
+            BackgroundTransparency = 0
+        }, 0.15)
+    end)
+
     return btn
 end
 
@@ -115,19 +149,19 @@ local gui = new("ScreenGui", {
 }, playerGui)
 
 --==================================================
--- WINDOW
+-- MAIN WINDOW
 --==================================================
 
 local window = new("Frame", {
     Name = "MainWindow",
-    Size = UDim2.fromOffset(490, 410),
-    Position = UDim2.new(0.5, -245, 0.5, -205),
+    Size = UDim2.fromOffset(510, 420),
+    Position = UDim2.new(0.5, -255, 0.5, -210),
     BackgroundColor3 = COLORS.Background,
     BorderSizePixel = 0,
     ClipsDescendants = true,
 }, gui)
 
-round(window, 15)
+round(window, 16)
 outline(window, COLORS.Border)
 
 local windowScale = new("UIScale", {
@@ -145,8 +179,8 @@ local function updateScale()
     windowScale.Scale = math.clamp(
         math.min(
             0.9,
-            (viewport.X - 20) / 490,
-            (viewport.Y - 20) / 410
+            (viewport.X - 20) / 510,
+            (viewport.Y - 20) / 420
         ),
         0.45,
         0.9
@@ -155,11 +189,25 @@ end
 
 updateScale()
 
-if workspace.CurrentCamera then
-    workspace.CurrentCamera:GetPropertyChangedSignal(
-        "ViewportSize"
-    ):Connect(updateScale)
+local viewportConnection
+
+local function connectCamera()
+    if viewportConnection then
+        viewportConnection:Disconnect()
+    end
+
+    camera = workspace.CurrentCamera
+
+    if camera then
+        viewportConnection = camera:GetPropertyChangedSignal(
+            "ViewportSize"
+        ):Connect(updateScale)
+    end
+
+    updateScale()
 end
+
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(connectCamera)
 
 --==================================================
 -- TOP BAR
@@ -167,7 +215,7 @@ end
 
 local topbar = new("Frame", {
     Name = "TopBar",
-    Size = UDim2.new(1, 0, 0, 48),
+    Size = UDim2.new(1, 0, 0, 54),
     BackgroundColor3 = COLORS.Panel,
     BorderSizePixel = 0,
 }, window)
@@ -179,10 +227,21 @@ new("Frame", {
     BorderSizePixel = 0,
 }, topbar)
 
-label(topbar, "◆", UDim2.fromOffset(24, 30), UDim2.fromOffset(14, 8), 17, COLORS.Accent)
-label(topbar, "MILLER PANEL", UDim2.fromOffset(180, 25), UDim2.fromOffset(43, 7), 14, COLORS.Text)
-label(topbar, "CONTROL CENTER  /  V2", UDim2.fromOffset(180, 18), UDim2.fromOffset(43, 27), 8, COLORS.Muted)
-label(topbar, "DEVELOPED BY MILLER", UDim2.fromOffset(145, 24), UDim2.new(1, -155, 0, 12), 8, COLORS.Muted)
+local topIcon = new("ImageLabel", {
+    Size = UDim2.fromOffset(34, 34),
+    Position = UDim2.fromOffset(12, 10),
+    BackgroundColor3 = COLORS.Card,
+    Image = SETTINGS.IconImage,
+    ScaleType = Enum.ScaleType.Crop,
+    BorderSizePixel = 0,
+}, topbar)
+
+round(topIcon, 10)
+outline(topIcon, COLORS.Accent, 0.2)
+
+label(topbar, "MILLER PANEL", UDim2.fromOffset(190, 24), UDim2.fromOffset(55, 8), 14, COLORS.Text)
+label(topbar, "PREMIUM CONTROL CENTER  /  V3", UDim2.fromOffset(220, 18), UDim2.fromOffset(55, 30), 8, COLORS.Muted)
+label(topbar, "DEVELOPED BY MILLER", UDim2.fromOffset(140, 24), UDim2.new(1, -150, 0, 15), 8, COLORS.Muted)
 
 --==================================================
 -- WINDOW DRAGGING
@@ -237,38 +296,55 @@ end)
 
 local sidebar = new("Frame", {
     Name = "Sidebar",
-    Position = UDim2.fromOffset(0, 48),
-    Size = UDim2.new(0, 142, 1, -48),
+    Position = UDim2.fromOffset(0, 54),
+    Size = UDim2.new(0, 145, 1, -54),
     BackgroundColor3 = COLORS.Sidebar,
     BorderSizePixel = 0,
 }, window)
 
-label(sidebar, "WORKSPACE", UDim2.new(1, -20, 0, 22), UDim2.fromOffset(12, 12), 9, COLORS.Muted)
+label(sidebar, "NAVIGATION", UDim2.new(1, -20, 0, 22), UDim2.fromOffset(12, 12), 9, COLORS.Muted)
 
-local homeTab = makeButton(sidebar, "⌂   الرئيسية", UDim2.new(1, -16, 0, 36), UDim2.fromOffset(8, 42), COLORS.Accent)
-local playerTab = makeButton(sidebar, "◉   صفحة اللاعب", UDim2.new(1, -16, 0, 36), UDim2.fromOffset(8, 84), COLORS.Card)
-local antiTab = makeButton(sidebar, "◈   المضادات", UDim2.new(1, -16, 0, 36), UDim2.fromOffset(8, 126), COLORS.Card)
+local homeTab = makeButton(
+    sidebar, "⌂    الرئيسية",
+    UDim2.new(1, -16, 0, 37),
+    UDim2.fromOffset(8, 43),
+    COLORS.Accent
+)
+
+local playerTab = makeButton(
+    sidebar, "◉    صفحة اللاعب",
+    UDim2.new(1, -16, 0, 37),
+    UDim2.fromOffset(8, 86),
+    COLORS.Card
+)
+
+local antiTab = makeButton(
+    sidebar, "◈    المضادات",
+    UDim2.new(1, -16, 0, 37),
+    UDim2.fromOffset(8, 129),
+    COLORS.Card
+)
 
 new("Frame", {
     Size = UDim2.new(1, -20, 0, 1),
-    Position = UDim2.fromOffset(10, 177),
+    Position = UDim2.fromOffset(10, 184),
     BackgroundColor3 = COLORS.Border,
     BorderSizePixel = 0,
 }, sidebar)
 
-label(sidebar, "DEVELOPER", UDim2.new(1, -20, 0, 20), UDim2.fromOffset(12, 190), 9, COLORS.Muted)
+label(sidebar, "DEVELOPER", UDim2.new(1, -20, 0, 20), UDim2.fromOffset(12, 197), 9, COLORS.Muted)
 
 local statusDot = new("Frame", {
     Size = UDim2.fromOffset(7, 7),
-    Position = UDim2.fromOffset(13, 224),
+    Position = UDim2.fromOffset(13, 231),
     BackgroundColor3 = COLORS.Green,
     BorderSizePixel = 0,
 }, sidebar)
 
 round(statusDot, 5)
 
-label(sidebar, "المطور ميلر", UDim2.new(1, -30, 0, 22), UDim2.fromOffset(25, 216), 10, COLORS.Text)
-label(sidebar, "سكربت تحت الاختبار", UDim2.new(1, -18, 0, 30), UDim2.fromOffset(11, 245), 9, COLORS.Accent)
+label(sidebar, "المطور ميلر", UDim2.new(1, -30, 0, 22), UDim2.fromOffset(25, 223), 10, COLORS.Text)
+label(sidebar, "V3 • UNDER TEST", UDim2.new(1, -18, 0, 24), UDim2.fromOffset(11, 250), 9, COLORS.Accent)
 
 --==================================================
 -- CONTENT
@@ -276,8 +352,8 @@ label(sidebar, "سكربت تحت الاختبار", UDim2.new(1, -18, 0, 30), U
 
 local content = new("Frame", {
     Name = "PageContainer",
-    Position = UDim2.fromOffset(142, 48),
-    Size = UDim2.new(1, -142, 1, -48),
+    Position = UDim2.fromOffset(145, 54),
+    Size = UDim2.new(1, -145, 1, -54),
     BackgroundTransparency = 1,
     BorderSizePixel = 0,
 }, window)
@@ -329,9 +405,11 @@ local spawnPos = Vector3.new(
     1884.031494140625
 )
 
-local posOriginalSpawn = CFrame.new(spawnPos.X, spawnPos.Y, spawnPos.Z)
-
-local targetCoord = CFrame.new(34918.96, 19915.68, 4876.06)
+local posOriginalSpawn = CFrame.new(
+    spawnPos.X,
+    spawnPos.Y,
+    spawnPos.Z
+)
 
 --==================================================
 -- TELEPORT
@@ -360,39 +438,143 @@ local function teleportAndLock(cf)
 end
 
 --==================================================
--- ACTION CARDS
+-- MALDIVES / VOID
 --==================================================
 
-label(homePage, "الصفحة الرئيسية", UDim2.new(1, -24, 0, 30), UDim2.fromOffset(12, 12), 18, COLORS.Text)
-label(homePage, "اختَر العملية التي تريد تنفيذها", UDim2.new(1, -24, 0, 20), UDim2.fromOffset(12, 42), 10, COLORS.Muted)
+local isVoidActive = false
+local savedCFrame = nil
+
+local function triggerVoidTeleport(duration)
+    if isVoidActive then return end
+
+    local character = player.Character or player.CharacterAdded:Wait()
+    local rootPart = character and character:FindFirstChild("HumanoidRootPart")
+
+    if not rootPart then return end
+
+    isVoidActive = true
+    savedCFrame = rootPart.CFrame
+
+    local ok, err = pcall(function()
+        rootPart.CFrame = CFrame.new(
+            9999999999,
+            999999,
+            rootPart.Position.Z
+        )
+    end)
+
+    if not ok then
+        warn("فشل الانتقال إلى الفويد:", err)
+        isVoidActive = false
+        savedCFrame = nil
+        return
+    end
+
+    task.delay(duration or SETTINGS.VoidDuration, function()
+        local currentChar = player.Character
+        local currentRoot = currentChar and currentChar:FindFirstChild("HumanoidRootPart")
+
+        if currentRoot and savedCFrame then
+            pcall(function()
+                currentRoot.CFrame = savedCFrame
+            end)
+        end
+
+        isVoidActive = false
+        savedCFrame = nil
+    end)
+end
+
+--==================================================
+-- HOME PAGE
+--==================================================
+
+label(
+    homePage,
+    "لوحة التحكم",
+    UDim2.new(1, -24, 0, 30),
+    UDim2.fromOffset(12, 12),
+    18,
+    COLORS.Text
+)
+
+label(
+    homePage,
+    "اختر العملية التي تريد تنفيذها",
+    UDim2.new(1, -24, 0, 20),
+    UDim2.fromOffset(12, 42),
+    10,
+    COLORS.Muted
+)
 
 local function makeActionCard(y, title, description, buttonText, accent)
     local card = new("Frame", {
-        Size = UDim2.new(1, -24, 0, 76),
+        Size = UDim2.new(1, -24, 0, 82),
         Position = UDim2.fromOffset(12, y),
         BackgroundColor3 = COLORS.Panel,
         BorderSizePixel = 0,
     }, homePage)
 
-    round(card, 11)
-    outline(card, COLORS.Border)
+    round(card, 12)
+    outline(card, COLORS.Border, 0.25)
 
     new("Frame", {
-        Size = UDim2.fromOffset(3, 46),
+        Size = UDim2.fromOffset(3, 52),
         Position = UDim2.fromOffset(0, 15),
         BackgroundColor3 = accent,
         BorderSizePixel = 0,
     }, card)
 
-    label(card, title, UDim2.new(1, -115, 0, 25), UDim2.fromOffset(12, 9), 12, COLORS.Text)
-    label(card, description, UDim2.new(1, -115, 0, 22), UDim2.fromOffset(12, 36), 9, COLORS.Muted)
+    label(
+        card,
+        title,
+        UDim2.new(1, -115, 0, 25),
+        UDim2.fromOffset(13, 10),
+        12,
+        COLORS.Text
+    )
 
-    return makeButton(card, buttonText, UDim2.fromOffset(82, 34), UDim2.new(1, -94, 0.5, -17), accent)
+    label(
+        card,
+        description,
+        UDim2.new(1, -115, 0, 25),
+        UDim2.fromOffset(13, 38),
+        9,
+        COLORS.Muted
+    )
+
+    return makeButton(
+        card,
+        buttonText,
+        UDim2.fromOffset(82, 35),
+        UDim2.new(1, -94, 0.5, -17),
+        accent
+    )
 end
 
-local prisonBtn = makeActionCard(75, "الانتقال إلى السجن", "الإحداثيات المحددة للسجن", "انتقال", COLORS.Blue)
-local spawnBtn = makeActionCard(160, "الرجوع إلى السبون", "العودة إلى نقطة السبون", "رجوع", COLORS.Red)
-local targetBtn = makeActionCard(245, "الإحداثيات الجديدة", "الانتقال إلى الموقع المحدد", "انتقال", COLORS.Green)
+local prisonBtn = makeActionCard(
+    75,
+    "الانتقال إلى السجن",
+    "الانتقال إلى الإحداثيات المحددة للسجن",
+    "انتقال",
+    COLORS.Blue
+)
+
+local spawnBtn = makeActionCard(
+    166,
+    "الرجوع إلى السبون",
+    "العودة إلى نقطة السبون الأصلية",
+    "رجوع",
+    COLORS.Red
+)
+
+local maldivesBtn = makeActionCard(
+    257,
+    "المالديف",
+    "الانتقال إلى الفويد والعودة بعد 3 ثوانٍ",
+    "تشغيل",
+    COLORS.Purple
+)
 
 prisonBtn.Activated:Connect(function()
     teleportAndLock(posInsidePrison)
@@ -402,16 +584,43 @@ spawnBtn.Activated:Connect(function()
     teleportAndLock(posOriginalSpawn)
 end)
 
-targetBtn.Activated:Connect(function()
-    teleportAndLock(targetCoord)
+maldivesBtn.Activated:Connect(function()
+    if isVoidActive then return end
+
+    maldivesBtn.Text = "انتظر..."
+    maldivesBtn.BackgroundColor3 = COLORS.Red
+
+    triggerVoidTeleport(SETTINGS.VoidDuration)
+
+    task.delay(SETTINGS.VoidDuration + 0.2, function()
+        if maldivesBtn and maldivesBtn.Parent then
+            maldivesBtn.Text = "تشغيل"
+            maldivesBtn.BackgroundColor3 = COLORS.Purple
+        end
+    end)
 end)
 
 --==================================================
 -- PLAYER PAGE
 --==================================================
 
-label(playerPage, "صفحة اللاعب", UDim2.new(1, -24, 0, 30), UDim2.fromOffset(12, 10), 18, COLORS.Text)
-label(playerPage, "ابحث عن لاعب في السيرفر الحالي", UDim2.new(1, -24, 0, 20), UDim2.fromOffset(12, 39), 10, COLORS.Muted)
+label(
+    playerPage,
+    "صفحة اللاعب",
+    UDim2.new(1, -24, 0, 30),
+    UDim2.fromOffset(12, 10),
+    18,
+    COLORS.Text
+)
+
+label(
+    playerPage,
+    "ابحث عن لاعب في السيرفر الحالي",
+    UDim2.new(1, -24, 0, 20),
+    UDim2.fromOffset(12, 39),
+    10,
+    COLORS.Muted
+)
 
 local searchBox = new("TextBox", {
     Name = "PlayerSearch",
@@ -431,7 +640,13 @@ local searchBox = new("TextBox", {
 round(searchBox, 8)
 outline(searchBox, COLORS.Border)
 
-local searchBtn = makeButton(playerPage, "بحث", UDim2.fromOffset(76, 34), UDim2.new(1, -88, 0, 66), COLORS.Accent)
+local searchBtn = makeButton(
+    playerPage,
+    "بحث",
+    UDim2.fromOffset(76, 34),
+    UDim2.new(1, -88, 0, 66),
+    COLORS.Accent
+)
 
 --==================================================
 -- PROFILE
@@ -444,8 +659,8 @@ local profileCard = new("Frame", {
     BorderSizePixel = 0,
 }, playerPage)
 
-round(profileCard, 10)
-outline(profileCard, COLORS.Border)
+round(profileCard, 11)
+outline(profileCard, COLORS.Border, 0.25)
 
 local avatar = new("ImageLabel", {
     Name = "Avatar",
@@ -459,11 +674,41 @@ local avatar = new("ImageLabel", {
 
 round(avatar, 10)
 
-local nameLabel = label(profileCard, "لم يتم تحديد لاعب", UDim2.new(1, -90, 0, 23), UDim2.fromOffset(82, 10), 12, COLORS.Text)
-local usernameLabel = label(profileCard, "Username: —", UDim2.new(1, -90, 0, 20), UDim2.fromOffset(82, 34), 10, COLORS.Muted)
-local inventoryCountLabel = label(profileCard, "الأدوات: —", UDim2.new(1, -90, 0, 20), UDim2.fromOffset(82, 56), 9, COLORS.Green)
+local nameLabel = label(
+    profileCard,
+    "لم يتم تحديد لاعب",
+    UDim2.new(1, -90, 0, 23),
+    UDim2.fromOffset(82, 10),
+    12,
+    COLORS.Text
+)
 
-label(playerPage, "INVENTORY", UDim2.new(1, -24, 0, 18), UDim2.fromOffset(12, 205), 9, COLORS.Muted)
+local usernameLabel = label(
+    profileCard,
+    "Username: —",
+    UDim2.new(1, -90, 0, 20),
+    UDim2.fromOffset(82, 34),
+    10,
+    COLORS.Muted
+)
+
+local inventoryCountLabel = label(
+    profileCard,
+    "الأدوات: —",
+    UDim2.new(1, -90, 0, 20),
+    UDim2.fromOffset(82, 56),
+    9,
+    COLORS.Green
+)
+
+label(
+    playerPage,
+    "INVENTORY",
+    UDim2.new(1, -24, 0, 18),
+    UDim2.fromOffset(12, 205),
+    9,
+    COLORS.Muted
+)
 
 local inventoryList = new("ScrollingFrame", {
     Name = "InventoryList",
@@ -478,7 +723,7 @@ local inventoryList = new("ScrollingFrame", {
 }, playerPage)
 
 round(inventoryList, 9)
-outline(inventoryList, COLORS.Border)
+outline(inventoryList, COLORS.Border, 0.25)
 
 new("UIPadding", {
     PaddingTop = UDim.new(0, 5),
@@ -561,7 +806,11 @@ local function inspectPlayer()
         usernameLabel.Text = "تحقق من الاسم"
         inventoryCountLabel.Text = "الأدوات: —"
 
-        addInventoryItem("لم يتم العثور على لاعب مطابق", COLORS.Red)
+        addInventoryItem(
+            "لم يتم العثور على لاعب مطابق",
+            COLORS.Red
+        )
+
         return
     end
 
@@ -609,7 +858,10 @@ local function inspectPlayer()
     inventoryCountLabel.Text = "الأدوات الظاهرة: " .. #items
 
     if #items == 0 then
-        addInventoryItem("لا توجد أدوات ظاهرة أو المحتويات غير متاحة", COLORS.Muted)
+        addInventoryItem(
+            "لا توجد أدوات ظاهرة أو المحتويات غير متاحة",
+            COLORS.Muted
+        )
     else
         for _, itemName in ipairs(items) do
             addInventoryItem("◆   " .. itemName, COLORS.Text)
@@ -632,9 +884,22 @@ end)
 local selectingTarget = false
 local selectedTarget = nil
 
-local targetStatus = label(playerPage, "الهدف الحالي: لا يوجد", UDim2.new(1, -32, 0, 22), UDim2.fromOffset(16, 310), 10, COLORS.Muted)
+local targetStatus = label(
+    playerPage,
+    "الهدف الحالي: لا يوجد",
+    UDim2.new(1, -32, 0, 22),
+    UDim2.fromOffset(16, 310),
+    10,
+    COLORS.Muted
+)
 
-local targetSelectButton = makeButton(playerPage, "تحديد لاعب بالنقر", UDim2.new(1, -32, 0, 30), UDim2.fromOffset(16, 336), COLORS.Accent)
+local targetSelectButton = makeButton(
+    playerPage,
+    "تحديد لاعب بالنقر",
+    UDim2.new(1, -32, 0, 30),
+    UDim2.fromOffset(16, 336),
+    COLORS.Accent
+)
 
 local function getPlayerFromTarget(part)
     if not part then return nil end
@@ -689,8 +954,23 @@ end)
 -- ANTI PAGE
 --==================================================
 
-label(antiPage, "المضادات", UDim2.new(1, -24, 0, 30), UDim2.fromOffset(12, 12), 18, COLORS.Text)
-label(antiPage, "أنظمة الحماية ومقاومة التأثيرات", UDim2.new(1, -24, 0, 20), UDim2.fromOffset(12, 42), 10, COLORS.Muted)
+label(
+    antiPage,
+    "المضادات",
+    UDim2.new(1, -24, 0, 30),
+    UDim2.fromOffset(12, 12),
+    18,
+    COLORS.Text
+)
+
+label(
+    antiPage,
+    "أنظمة الحماية ومقاومة التأثيرات",
+    UDim2.new(1, -24, 0, 20),
+    UDim2.fromOffset(12, 42),
+    10,
+    COLORS.Muted
+)
 
 local antiCard = new("Frame", {
     Name = "AntiWhipCard",
@@ -701,7 +981,7 @@ local antiCard = new("Frame", {
 }, antiPage)
 
 round(antiCard, 12)
-outline(antiCard, COLORS.Border)
+outline(antiCard, COLORS.Border, 0.25)
 
 new("Frame", {
     Size = UDim2.fromOffset(3, 75),
@@ -710,12 +990,33 @@ new("Frame", {
     BorderSizePixel = 0,
 }, antiCard)
 
-label(antiCard, "مضاد السوط", UDim2.new(1, -120, 0, 25), UDim2.fromOffset(13, 12), 13, COLORS.Text)
-label(antiCard, "مقاومة الاندفاع والدفع", UDim2.new(1, -120, 0, 25), UDim2.fromOffset(13, 40), 9, COLORS.Muted)
+label(
+    antiCard,
+    "مضاد السوط",
+    UDim2.new(1, -120, 0, 25),
+    UDim2.fromOffset(13, 12),
+    13,
+    COLORS.Text
+)
+
+label(
+    antiCard,
+    "مقاومة الاندفاع والدفع",
+    UDim2.new(1, -120, 0, 25),
+    UDim2.fromOffset(13, 40),
+    9,
+    COLORS.Muted
+)
 
 local antiEnabled = false
 
-local antiButton = makeButton(antiCard, "تشغيل", UDim2.fromOffset(86, 36), UDim2.new(1, -98, 0.5, -18), COLORS.Green)
+local antiButton = makeButton(
+    antiCard,
+    "تشغيل",
+    UDim2.fromOffset(86, 36),
+    UDim2.new(1, -98, 0.5, -18),
+    COLORS.Green
+)
 
 local antiStatusCard = new("Frame", {
     Size = UDim2.new(1, -24, 0, 95),
@@ -725,13 +1026,34 @@ local antiStatusCard = new("Frame", {
 }, antiPage)
 
 round(antiStatusCard, 11)
-outline(antiStatusCard, COLORS.Border)
+outline(antiStatusCard, COLORS.Border, 0.25)
 
-label(antiStatusCard, "ANTI-WHIP STATUS", UDim2.new(1, -24, 0, 20), UDim2.fromOffset(12, 8), 9, COLORS.Muted)
+label(
+    antiStatusCard,
+    "ANTI-WHIP STATUS",
+    UDim2.new(1, -24, 0, 20),
+    UDim2.fromOffset(12, 8),
+    9,
+    COLORS.Muted
+)
 
-local antiStatus = label(antiStatusCard, "الحالة: متوقف", UDim2.new(1, -24, 0, 24), UDim2.fromOffset(12, 31), 11, COLORS.Red)
+local antiStatus = label(
+    antiStatusCard,
+    "الحالة: متوقف",
+    UDim2.new(1, -24, 0, 24),
+    UDim2.fromOffset(12, 31),
+    11,
+    COLORS.Red
+)
 
-local speedLabel = label(antiStatusCard, "مقاومة الدفع: غير مفعّلة", UDim2.new(1, -24, 0, 22), UDim2.fromOffset(12, 57), 10, COLORS.Text)
+local speedLabel = label(
+    antiStatusCard,
+    "مقاومة الدفع: غير مفعّلة",
+    UDim2.new(1, -24, 0, 22),
+    UDim2.fromOffset(12, 57),
+    10,
+    COLORS.Text
+)
 
 --==================================================
 -- ANTI-WHIP PROTECTION
@@ -786,39 +1108,39 @@ local function startAntiWhip()
 
         if not humanoid or not root then return end
         if humanoid.Health <= 0 then return end
--- منع سقوط الشخصية بسبب ضربة السوط
-humanoid.PlatformStand = false
 
-humanoid:SetStateEnabled(
-    Enum.HumanoidStateType.FallingDown,
-    false
-)
+        -- منع سقوط الشخصية بسبب ضربة السوط
+        humanoid.PlatformStand = false
 
-humanoid:SetStateEnabled(
-    Enum.HumanoidStateType.Ragdoll,
-    false
-)
+        humanoid:SetStateEnabled(
+            Enum.HumanoidStateType.FallingDown,
+            false
+        )
 
-humanoid:SetStateEnabled(
-    Enum.HumanoidStateType.PlatformStanding,
-    false
-)
+        humanoid:SetStateEnabled(
+            Enum.HumanoidStateType.Ragdoll,
+            false
+        )
 
-local state = humanoid:GetState()
+        humanoid:SetStateEnabled(
+            Enum.HumanoidStateType.PlatformStanding,
+            false
+        )
 
-if state == Enum.HumanoidStateType.FallingDown
-    or state == Enum.HumanoidStateType.Ragdoll
-    or state == Enum.HumanoidStateType.PlatformStanding then
+        local state = humanoid:GetState()
 
-    humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
-end
+        if state == Enum.HumanoidStateType.FallingDown
+            or state == Enum.HumanoidStateType.Ragdoll
+            or state == Enum.HumanoidStateType.PlatformStanding then
+
+            humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+        end
 
         local currentVelocity = root.AssemblyLinearVelocity
 
-        -- الحركة الطبيعية المطلوبة
-        local expectedVelocity = humanoid.MoveDirection * humanoid.WalkSpeed
+        local expectedVelocity =
+            humanoid.MoveDirection * humanoid.WalkSpeed
 
-        -- مقاومة الاندفاع الأفقي
         local horizontalVelocity = Vector3.new(
             currentVelocity.X,
             0,
@@ -835,7 +1157,6 @@ end
             )
         end
 
-        -- مقاومة دوران الشخصية الزائد
         local angularVelocity = root.AssemblyAngularVelocity
 
         if angularVelocity.Magnitude > ROTATION_THRESHOLD then
@@ -867,18 +1188,38 @@ player.CharacterAdded:Connect(function()
 end)
 
 --==================================================
--- DRAGGABLE TOGGLE BUTTON
+-- FLOATING ICON
 --==================================================
 
-local toggleBtn = makeButton(gui, "✕", UDim2.fromOffset(44, 44), UDim2.new(0, 14, 0.5, -22), COLORS.Accent)
+local toggleBtn = new("ImageButton", {
+    Name = "ToggleButton",
+    Size = UDim2.fromOffset(52, 52),
+    Position = UDim2.new(0, 15, 0.5, -26),
+    BackgroundColor3 = COLORS.Panel,
+    Image = SETTINGS.IconImage,
+    ScaleType = Enum.ScaleType.Crop,
+    AutoButtonColor = false,
+    BorderSizePixel = 0,
+    Active = true,
+}, gui)
 
-toggleBtn.Name = "ToggleButton"
-toggleBtn.TextSize = 18
-toggleBtn.ZIndex = 10
-toggleBtn.Active = true
+round(toggleBtn, 16)
+outline(toggleBtn, COLORS.Accent, 0, 2)
 
-round(toggleBtn, 13)
-outline(toggleBtn, COLORS.Border)
+-- Ghost fallback when no image ID is configured
+local ghostFallback = new("TextLabel", {
+    Size = UDim2.fromScale(1, 1),
+    BackgroundTransparency = 1,
+    Text = "👻",
+    TextSize = 29,
+    Font = Enum.Font.GothamBold,
+    TextColor3 = COLORS.Purple,
+    Visible = SETTINGS.IconImage == "rbxassetid://0",
+}, toggleBtn)
+
+--==================================================
+-- ICON DRAGGING
+--==================================================
 
 local draggingToggle = false
 local toggleDragInput
@@ -920,23 +1261,44 @@ UserInputService.InputChanged:Connect(function(input)
     local newX = toggleStartPosition.X.Offset + delta.X
     local newY = toggleStartPosition.Y.Offset + delta.Y
 
-    newX = math.clamp(newX, 0, viewport.X - toggleBtn.AbsoluteSize.X)
-    newY = math.clamp(newY, 0, viewport.Y - toggleBtn.AbsoluteSize.Y)
+    newX = math.clamp(
+        newX,
+        0,
+        viewport.X - toggleBtn.AbsoluteSize.X
+    )
+
+    newY = math.clamp(
+        newY,
+        0,
+        viewport.Y - toggleBtn.AbsoluteSize.Y
+    )
 
     toggleBtn.Position = UDim2.fromOffset(newX, newY)
 end)
+
+--==================================================
+-- OPEN / CLOSE
+--==================================================
 
 local function toggleWindow()
     window.Visible = not window.Visible
 
     if window.Visible then
-        toggleBtn.Text = "✕"
-        toggleBtn.BackgroundColor3 = COLORS.Accent
+        tween(toggleBtn, {
+            BackgroundColor3 = COLORS.Panel
+        }, 0.15)
+
+        toggleBtn.Rotation = 0
     else
-        toggleBtn.Text = "☰"
-        toggleBtn.BackgroundColor3 = COLORS.Green
+        tween(toggleBtn, {
+            BackgroundColor3 = COLORS.AccentDark
+        }, 0.15)
     end
 end
+
+toggleBtn.Activated:Connect(function()
+    -- The actual click is handled after drag detection.
+end)
 
 UserInputService.InputEnded:Connect(function(input)
     if not draggingToggle then return end
@@ -960,7 +1322,8 @@ end)
 switchPage("Home")
 
 print("====================================")
-print("MILLER PANEL V2 LOADED")
+print("MILLER PANEL V3 LOADED")
 print("Developer: Miller")
+print("Theme: PREMIUM PURPLE")
 print("Status: Script Under Testing")
 print("====================================")
