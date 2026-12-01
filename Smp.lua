@@ -1,3 +1,4 @@
+  
 --==================================================
 -- MILLER PANEL V2 | CONTROL CENTER
 -- Developer: Miller
@@ -7,8 +8,6 @@
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TextChatService = game:GetService("TextChatService")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -690,19 +689,8 @@ end)
 -- ANTI PAGE
 --==================================================
 
-local antiScroll = new("ScrollingFrame", {
-    Name = "AntiScroll",
-    Size = UDim2.fromScale(1, 1),
-    BackgroundTransparency = 1,
-    BorderSizePixel = 0,
-    ScrollBarThickness = 3,
-    ScrollBarImageColor3 = COLORS.Accent,
-    CanvasSize = UDim2.fromOffset(0, 0),
-    AutomaticCanvasSize = Enum.AutomaticSize.Y,
-}, antiPage)
-
-label(antiScroll, "المضادات", UDim2.new(1, -24, 0, 30), UDim2.fromOffset(12, 12), 18, COLORS.Text)
-label(antiScroll, "أنظمة الحماية ومقاومة التأثيرات", UDim2.new(1, -24, 0, 20), UDim2.fromOffset(12, 42), 10, COLORS.Muted)
+label(antiPage, "المضادات", UDim2.new(1, -24, 0, 30), UDim2.fromOffset(12, 12), 18, COLORS.Text)
+label(antiPage, "أنظمة الحماية ومقاومة التأثيرات", UDim2.new(1, -24, 0, 20), UDim2.fromOffset(12, 42), 10, COLORS.Muted)
 
 local antiCard = new("Frame", {
     Name = "AntiWhipCard",
@@ -710,7 +698,7 @@ local antiCard = new("Frame", {
     Position = UDim2.fromOffset(12, 77),
     BackgroundColor3 = COLORS.Panel,
     BorderSizePixel = 0,
-}, antiScroll)
+}, antiPage)
 
 round(antiCard, 12)
 outline(antiCard, COLORS.Border)
@@ -729,54 +717,21 @@ local antiEnabled = false
 
 local antiButton = makeButton(antiCard, "تشغيل", UDim2.fromOffset(86, 36), UDim2.new(1, -98, 0.5, -18), COLORS.Green)
 
--- بطاقة مضاد الكلبشات (HD ;re)
-local cuffCard = new("Frame", {
-    Name = "AntiCuffCard",
-    Size = UDim2.new(1, -24, 0, 112),
-    Position = UDim2.fromOffset(12, 198),
-    BackgroundColor3 = COLORS.Panel,
-    BorderSizePixel = 0,
-}, antiScroll)
-
-round(cuffCard, 12)
-outline(cuffCard, COLORS.Border)
-
-new("Frame", {
-    Size = UDim2.fromOffset(3, 75),
-    Position = UDim2.fromOffset(0, 18),
-    BackgroundColor3 = COLORS.Blue,
-    BorderSizePixel = 0,
-}, cuffCard)
-
-label(cuffCard, "مضاد الكلبشات", UDim2.new(1, -120, 0, 25), UDim2.fromOffset(13, 12), 13, COLORS.Text)
-label(cuffCard, "تنفيذ ;re عبر HD عند التقييد", UDim2.new(1, -120, 0, 25), UDim2.fromOffset(13, 40), 9, COLORS.Muted)
-
-local cuffEnabled = false
-local cuffButton = makeButton(cuffCard, "تشغيل", UDim2.fromOffset(86, 36), UDim2.new(1, -98, 0.5, -18), COLORS.Green)
-
 local antiStatusCard = new("Frame", {
-    Size = UDim2.new(1, -24, 0, 118),
-    Position = UDim2.fromOffset(12, 319),
+    Size = UDim2.new(1, -24, 0, 95),
+    Position = UDim2.fromOffset(12, 201),
     BackgroundColor3 = COLORS.Panel,
     BorderSizePixel = 0,
-}, antiScroll)
+}, antiPage)
 
 round(antiStatusCard, 11)
 outline(antiStatusCard, COLORS.Border)
 
-label(antiStatusCard, "PROTECTION STATUS", UDim2.new(1, -24, 0, 20), UDim2.fromOffset(12, 8), 9, COLORS.Muted)
+label(antiStatusCard, "ANTI-WHIP STATUS", UDim2.new(1, -24, 0, 20), UDim2.fromOffset(12, 8), 9, COLORS.Muted)
 
-local antiStatus = label(antiStatusCard, "مضاد السوط: متوقف", UDim2.new(1, -24, 0, 22), UDim2.fromOffset(12, 30), 11, COLORS.Red)
+local antiStatus = label(antiStatusCard, "الحالة: متوقف", UDim2.new(1, -24, 0, 24), UDim2.fromOffset(12, 31), 11, COLORS.Red)
 
-local speedLabel = label(antiStatusCard, "مقاومة الدفع: غير مفعّلة", UDim2.new(1, -24, 0, 20), UDim2.fromOffset(12, 56), 10, COLORS.Text)
-
-local cuffStatusLabel = label(antiStatusCard, "مضاد الكلبشات: متوقف", UDim2.new(1, -24, 0, 20), UDim2.fromOffset(12, 80), 10, COLORS.Muted)
-
-new("Frame", {
-    Size = UDim2.new(1, 0, 0, 12),
-    Position = UDim2.fromOffset(0, 437),
-    BackgroundTransparency = 1,
-}, antiScroll)
+local speedLabel = label(antiStatusCard, "مقاومة الدفع: غير مفعّلة", UDim2.new(1, -24, 0, 22), UDim2.fromOffset(12, 57), 10, COLORS.Text)
 
 --==================================================
 -- ANTI-WHIP PROTECTION
@@ -798,7 +753,7 @@ local function stopAntiWhip()
     antiButton.Text = "تشغيل"
     antiButton.BackgroundColor3 = COLORS.Green
 
-    antiStatus.Text = "مضاد السوط: متوقف"
+    antiStatus.Text = "الحالة: متوقف"
     antiStatus.TextColor3 = COLORS.Red
 
     speedLabel.Text = "مقاومة الدفع: غير مفعّلة"
@@ -815,7 +770,7 @@ local function startAntiWhip()
     antiButton.Text = "إيقاف"
     antiButton.BackgroundColor3 = COLORS.Red
 
-    antiStatus.Text = "مضاد السوط: يعمل"
+    antiStatus.Text = "الحالة: الحماية تعمل"
     antiStatus.TextColor3 = COLORS.Green
 
     speedLabel.Text = "مقاومة الاندفاع والدوران مفعّلة"
@@ -898,254 +853,16 @@ antiButton.Activated:Connect(function()
 end)
 
 --==================================================
--- ANTI-CUFF (HD ;re)
---==================================================
-
-local cuffConnections = {}
-local cuffCooldown = false
-local safeCFrame = nil
-
-local function clearCuffConnections()
-    for _, conn in ipairs(cuffConnections) do
-        pcall(function() conn:Disconnect() end)
-    end
-    table.clear(cuffConnections)
-end
-
-local function findHDRemote()
-    for _, obj in ipairs(ReplicatedStorage:GetDescendants()) do
-        local n = obj.Name:lower()
-        if (obj:IsA("RemoteFunction") or obj:IsA("RemoteEvent"))
-            and (n:find("requestcommand") or n:find("hdadmin") or n:find("command") or n:find("cmd")) then
-            return obj
-        end
-    end
-    return nil
-end
-
-local function sendHDCommand(cmdText)
-    local remote = findHDRemote()
-    if remote then
-        if remote:IsA("RemoteFunction") then
-            local ok = pcall(function()
-                remote:InvokeServer(cmdText)
-            end)
-            if ok then return true end
-        elseif remote:IsA("RemoteEvent") then
-            local ok = pcall(function()
-                remote:FireServer(cmdText)
-            end)
-            if ok then return true end
-        end
-    end
-
-    if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
-        local channels = TextChatService:FindFirstChild("TextChannels")
-        local rbxGeneral = channels and channels:FindFirstChild("RBXGeneral")
-        if rbxGeneral and rbxGeneral:IsA("TextChannel") then
-            local ok = pcall(function()
-                rbxGeneral:SendAsync(cmdText)
-            end)
-            if ok then return true end
-        end
-    end
-
-    return false
-end
-
-local function isCharacterCuffed(character)
-    if not character then return false end
-
-    for _, desc in ipairs(character:GetDescendants()) do
-        local lname = desc.Name:lower()
-        if lname:find("handcuff") or lname:find("cuff") or lname:find("arrest") then
-            return true
-        end
-
-        if desc:IsA("WeldConstraint") then
-            local p0, p1 = desc.Part0, desc.Part1
-            if (p0 and p0.Parent and not p0:IsDescendantOf(character))
-                or (p1 and p1.Parent and not p1:IsDescendantOf(character)) then
-                return true
-            end
-        end
-    end
-
-    local cuffingFlag = character:FindFirstChild("Cuffing")
-    if cuffingFlag and cuffingFlag:IsA("BoolValue") and cuffingFlag.Value == true then
-        return true
-    end
-
-    local humanoid = character:FindFirstChildOfClass("Humanoid")
-    if humanoid and humanoid.PlatformStand then
-        return true
-    end
-
-    for _, partName in ipairs({ "UpperTorso", "LowerTorso", "HumanoidRootPart", "Torso" }) do
-        local part = character:FindFirstChild(partName)
-        if part and part:IsA("BasePart") and part.Anchored then
-            return true
-        end
-    end
-
-    return false
-end
-
-local function triggerCuffRecover(character)
-    if not cuffEnabled or cuffCooldown then return end
-    cuffCooldown = true
-
-    local savedCF = safeCFrame
-    local root = character and character:FindFirstChild("HumanoidRootPart")
-    if not savedCF and root then
-        savedCF = root.CFrame
-    end
-
-    cuffStatusLabel.Text = "مضاد الكلبشات: إرسال ;re..."
-    cuffStatusLabel.TextColor3 = COLORS.Blue
-
-    sendHDCommand(";re me")
-
-    task.spawn(function()
-        local newChar = player.CharacterAdded:Wait()
-        local newRoot = newChar:WaitForChild("HumanoidRootPart", 8)
-        local newHum = newChar:WaitForChild("Humanoid", 8)
-
-        if newRoot and newHum and savedCF then
-            local deadline = tick() + 5
-            repeat
-                task.wait(0.05)
-            until newHum.Health > 0 or tick() >= deadline
-
-            task.wait(0.2)
-            pcall(function()
-                newRoot.CFrame = savedCF
-            end)
-        end
-
-        cuffStatusLabel.Text = "مضاد الكلبشات: نشط (تم الاسترداد)"
-        cuffStatusLabel.TextColor3 = COLORS.Green
-
-        task.wait(1.5)
-        cuffCooldown = false
-    end)
-end
-
-local function hookCuffCharacter(character)
-    clearCuffConnections()
-    if not cuffEnabled or not character then return end
-
-    local humanoid = character:WaitForChild("Humanoid", 5)
-    local root = character:WaitForChild("HumanoidRootPart", 5)
-    if not humanoid or not root then return end
-
-    safeCFrame = root.CFrame
-
-    table.insert(cuffConnections, character.DescendantAdded:Connect(function(desc)
-        if not cuffEnabled or cuffCooldown then return end
-        local lname = desc.Name:lower()
-        if lname:find("handcuff") or lname:find("cuff") or lname:find("arrest") then
-            triggerCuffRecover(character)
-            return
-        end
-
-        if desc:IsA("WeldConstraint") then
-            task.defer(function()
-                if not cuffEnabled or cuffCooldown then return end
-                local p0, p1 = desc.Part0, desc.Part1
-                if (p0 and p0.Parent and not p0:IsDescendantOf(character))
-                    or (p1 and p1.Parent and not p1:IsDescendantOf(character)) then
-                    triggerCuffRecover(character)
-                end
-            end)
-        end
-    end))
-
-    table.insert(cuffConnections, humanoid:GetPropertyChangedSignal("WalkSpeed"):Connect(function()
-        if not cuffEnabled or cuffCooldown then return end
-        if humanoid.WalkSpeed == 0 then
-            task.delay(0.25, function()
-                if cuffEnabled and not cuffCooldown and humanoid.WalkSpeed == 0 then
-                    triggerCuffRecover(character)
-                end
-            end)
-        end
-    end))
-
-    table.insert(cuffConnections, RunService.Heartbeat:Connect(function()
-        if not cuffEnabled or cuffCooldown then return end
-        if not character.Parent or humanoid.Health <= 0 then return end
-
-        local state = humanoid:GetState()
-        local safeState = (
-            state == Enum.HumanoidStateType.Running
-            or state == Enum.HumanoidStateType.Landed
-            or state == Enum.HumanoidStateType.Jumping
-            or state == Enum.HumanoidStateType.Freefall
-        )
-
-        if safeState and not isCharacterCuffed(character) and root.Parent == character then
-            safeCFrame = root.CFrame
-        elseif isCharacterCuffed(character) then
-            triggerCuffRecover(character)
-        end
-    end))
-end
-
-local function stopAntiCuff()
-    cuffEnabled = false
-    cuffCooldown = false
-    clearCuffConnections()
-
-    cuffButton.Text = "تشغيل"
-    cuffButton.BackgroundColor3 = COLORS.Green
-
-    cuffStatusLabel.Text = "مضاد الكلبشات: متوقف"
-    cuffStatusLabel.TextColor3 = COLORS.Muted
-end
-
-local function startAntiCuff()
-    stopAntiCuff()
-    cuffEnabled = true
-
-    cuffButton.Text = "إيقاف"
-    cuffButton.BackgroundColor3 = COLORS.Red
-
-    cuffStatusLabel.Text = "مضاد الكلبشات: نشط"
-    cuffStatusLabel.TextColor3 = COLORS.Green
-
-    if player.Character then
-        task.spawn(function()
-            hookCuffCharacter(player.Character)
-        end)
-    end
-end
-
-cuffButton.Activated:Connect(function()
-    if cuffEnabled then
-        stopAntiCuff()
-    else
-        startAntiCuff()
-    end
-end)
-
---==================================================
 -- RESPAWN HANDLING
 --==================================================
 
-player.CharacterAdded:Connect(function(newCharacter)
+player.CharacterAdded:Connect(function()
     if antiEnabled then
         task.wait(1)
 
         if antiEnabled then
             startAntiWhip()
         end
-    end
-
-    if cuffEnabled then
-        task.spawn(function()
-            hookCuffCharacter(newCharacter)
-        end)
     end
 end)
 
