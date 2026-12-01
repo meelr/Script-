@@ -1,3 +1,7 @@
+هذا السكربت مالتي ما اريد تغير بي اي شي 
+بس اكو خانه اسمها المضادات ضيف بيها مضاد كلبشات 
+ومثل ما شرحت ما اريد يقتل نفسه اريد يسوي re مباشره نفس السكربت اللي ارسلته وشلون ينفذ اوامر الhd 
+
 --==================================================
 -- MILLER PANEL V2 | CONTROL CENTER
 -- Developer: Miller
@@ -358,46 +362,6 @@ local function teleportAndLock(cf)
     humanoid.PlatformStand = false
 end
 
-local isMaldivesActive = false
-
-local function triggerMaldives(duration, btn)
-    if isMaldivesActive then return end
-
-    local character = player.Character or player.CharacterAdded:Wait()
-    local root = character and character:FindFirstChild("HumanoidRootPart")
-    if not root then return end
-
-    isMaldivesActive = true
-    local savedCFrame = root.CFrame
-
-    if btn then
-        btn.Text = "في المالديف..."
-    end
-
-    pcall(function()
-        root.AssemblyLinearVelocity = Vector3.zero
-        root.AssemblyAngularVelocity = Vector3.zero
-        root.CFrame = CFrame.new(9999999999, 999999, root.Position.Z)
-    end)
-
-    task.delay(duration or 3, function()
-        local currentChar = player.Character
-        local currentRoot = currentChar and currentChar:FindFirstChild("HumanoidRootPart")
-        if currentRoot and savedCFrame then
-            pcall(function()
-                currentRoot.AssemblyLinearVelocity = Vector3.zero
-                currentRoot.AssemblyAngularVelocity = Vector3.zero
-                currentRoot.CFrame = savedCFrame
-            end)
-        end
-
-        isMaldivesActive = false
-        if btn then
-            btn.Text = "المالديف"
-        end
-    end)
-end
-
 --==================================================
 -- ACTION CARDS
 --==================================================
@@ -407,7 +371,7 @@ label(homePage, "اختَر العملية التي تريد تنفيذها", UD
 
 local function makeActionCard(y, title, description, buttonText, accent)
     local card = new("Frame", {
-        Size = UDim2.new(1, -24, 0, 68),
+        Size = UDim2.new(1, -24, 0, 76),
         Position = UDim2.fromOffset(12, y),
         BackgroundColor3 = COLORS.Panel,
         BorderSizePixel = 0,
@@ -417,13 +381,589 @@ local function makeActionCard(y, title, description, buttonText, accent)
     outline(card, COLORS.Border)
 
     new("Frame", {
-        Size = UDim2.fromOffset(3, 42),
-        Position = UDim2.fromOffset(0, 13),
+        Size = UDim2.fromOffset(3, 46),
+        Position = UDim2.fromOffset(0, 15),
         BackgroundColor3 = accent,
         BorderSizePixel = 0,
     }, card)
 
-    label(card, title, UDim2.new(1, -115, 0, 23), UDim2.fromOffset(12, 8), 12, COLORS.Text)
-    label(card, description, UDim2.new(1, -115, 0, 20), UDim2.fromOffset(12, 34), 9, COLORS.Muted)
+    label(card, title, UDim2.new(1, -115, 0, 25), UDim2.fromOffset(12, 9), 12, COLORS.Text)
+    label(card, description, UDim2.new(1, -115, 0, 22), UDim2.fromOffset(12, 36), 9, COLORS.Muted)
 
-    
+    return makeButton(card, buttonText, UDim2.fromOffset(82, 34), UDim2.new(1, -94, 0.5, -17), accent)
+end
+
+local prisonBtn = makeActionCard(75, "الانتقال إلى السجن", "الإحداثيات المحددة للسجن", "انتقال", COLORS.Blue)
+local spawnBtn = makeActionCard(160, "الرجوع إلى السبون", "العودة إلى نقطة السبون", "رجوع", COLORS.Red)
+local targetBtn = makeActionCard(245, "الإحداثيات الجديدة", "الانتقال إلى الموقع المحدد", "انتقال", COLORS.Green)
+
+prisonBtn.Activated:Connect(function()
+    teleportAndLock(posInsidePrison)
+end)
+
+spawnBtn.Activated:Connect(function()
+    teleportAndLock(posOriginalSpawn)
+end)
+
+targetBtn.Activated:Connect(function()
+    teleportAndLock(targetCoord)
+end)
+
+--==================================================
+-- PLAYER PAGE
+--==================================================
+
+label(playerPage, "صفحة اللاعب", UDim2.new(1, -24, 0, 30), UDim2.fromOffset(12, 10), 18, COLORS.Text)
+label(playerPage, "ابحث عن لاعب في السيرفر الحالي", UDim2.new(1, -24, 0, 20), UDim2.fromOffset(12, 39), 10, COLORS.Muted)
+
+local searchBox = new("TextBox", {
+    Name = "PlayerSearch",
+    Size = UDim2.new(1, -106, 0, 34),
+    Position = UDim2.fromOffset(12, 66),
+    BackgroundColor3 = COLORS.Input,
+    TextColor3 = COLORS.Text,
+    PlaceholderColor3 = COLORS.Muted,
+    PlaceholderText = "Username أو Display Name...",
+    Text = "",
+    TextSize = 10,
+    Font = Enum.Font.Gotham,
+    ClearTextOnFocus = false,
+    BorderSizePixel = 0,
+}, playerPage)
+
+round(searchBox, 8)
+outline(searchBox, COLORS.Border)
+
+local searchBtn = makeButton(playerPage, "بحث", UDim2.fromOffset(76, 34), UDim2.new(1, -88, 0, 66), COLORS.Accent)
+
+--==================================================
+-- PROFILE
+--==================================================
+
+local profileCard = new("Frame", {
+    Size = UDim2.new(1, -24, 0, 88),
+    Position = UDim2.fromOffset(12, 110),
+    BackgroundColor3 = COLORS.Panel,
+    BorderSizePixel = 0,
+}, playerPage)
+
+round(profileCard, 10)
+outline(profileCard, COLORS.Border)
+
+local avatar = new("ImageLabel", {
+    Name = "Avatar",
+    Size = UDim2.fromOffset(62, 62),
+    Position = UDim2.fromOffset(10, 13),
+    BackgroundColor3 = COLORS.Card,
+    Image = "",
+    ScaleType = Enum.ScaleType.Crop,
+    BorderSizePixel = 0,
+}, profileCard)
+
+round(avatar, 10)
+
+local nameLabel = label(profileCard, "لم يتم تحديد لاعب", UDim2.new(1, -90, 0, 23), UDim2.fromOffset(82, 10), 12, COLORS.Text)
+local usernameLabel = label(profileCard, "Username: —", UDim2.new(1, -90, 0, 20), UDim2.fromOffset(82, 34), 10, COLORS.Muted)
+local inventoryCountLabel = label(profileCard, "الأدوات: —", UDim2.new(1, -90, 0, 20), UDim2.fromOffset(82, 56), 9, COLORS.Green)
+
+label(playerPage, "INVENTORY", UDim2.new(1, -24, 0, 18), UDim2.fromOffset(12, 205), 9, COLORS.Muted)
+
+local inventoryList = new("ScrollingFrame", {
+    Name = "InventoryList",
+    Size = UDim2.new(1, -24, 0, 76),
+    Position = UDim2.fromOffset(12, 225),
+    BackgroundColor3 = COLORS.Panel,
+    BorderSizePixel = 0,
+    ScrollBarThickness = 4,
+    ScrollBarImageColor3 = COLORS.Accent,
+    CanvasSize = UDim2.fromOffset(0, 0),
+    AutomaticCanvasSize = Enum.AutomaticSize.Y,
+}, playerPage)
+
+round(inventoryList, 9)
+outline(inventoryList, COLORS.Border)
+
+new("UIPadding", {
+    PaddingTop = UDim.new(0, 5),
+    PaddingBottom = UDim.new(0, 5),
+    PaddingLeft = UDim.new(0, 7),
+    PaddingRight = UDim.new(0, 7),
+}, inventoryList)
+
+new("UIListLayout", {
+    Padding = UDim.new(0, 4),
+    SortOrder = Enum.SortOrder.LayoutOrder,
+}, inventoryList)
+
+--==================================================
+-- INVENTORY FUNCTIONS
+--==================================================
+
+local function clearInventory()
+    for _, child in ipairs(inventoryList:GetChildren()) do
+        if child:IsA("TextLabel") then
+            child:Destroy()
+        end
+    end
+end
+
+local function addInventoryItem(text, color)
+    local itemLabel = new("TextLabel", {
+        Size = UDim2.new(1, -4, 0, 24),
+        BackgroundColor3 = COLORS.Card,
+        BackgroundTransparency = 0.15,
+        Text = "   " .. text,
+        TextColor3 = color or COLORS.Text,
+        TextSize = 10,
+        Font = Enum.Font.Gotham,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        BorderSizePixel = 0,
+    }, inventoryList)
+
+    round(itemLabel, 6)
+end
+
+--==================================================
+-- PLAYER SEARCH
+--==================================================
+
+local function findPlayer(name)
+    name = name:match("^%s*(.-)%s*$")
+
+    if name == "" then return nil end
+
+    for _, target in ipairs(Players:GetPlayers()) do
+        if target.Name:lower() == name:lower()
+            or target.DisplayName:lower() == name:lower() then
+            return target
+        end
+    end
+
+    local match = nil
+
+    for _, target in ipairs(Players:GetPlayers()) do
+        if target.Name:lower():find(name:lower(), 1, true)
+            or target.DisplayName:lower():find(name:lower(), 1, true) then
+
+            if match then return nil end
+            match = target
+        end
+    end
+
+    return match
+end
+
+local function inspectPlayer()
+    clearInventory()
+
+    local target = findPlayer(searchBox.Text)
+
+    if not target then
+        avatar.Image = ""
+        nameLabel.Text = "اللاعب غير موجود"
+        usernameLabel.Text = "تحقق من الاسم"
+        inventoryCountLabel.Text = "الأدوات: —"
+
+        addInventoryItem("لم يتم العثور على لاعب مطابق", COLORS.Red)
+        return
+    end
+
+    nameLabel.Text = target.DisplayName
+    usernameLabel.Text = "@" .. target.Name
+    inventoryCountLabel.Text = "جارٍ تحميل البيانات..."
+
+    task.spawn(function()
+        local success, imageUrl = pcall(function()
+            local url = Players:GetUserThumbnailAsync(
+                target.UserId,
+                Enum.ThumbnailType.HeadShot,
+                Enum.ThumbnailSize.Size150x150
+            )
+
+            return url
+        end)
+
+        if success and target.Parent == Players then
+            avatar.Image = imageUrl
+        end
+    end)
+
+    local items = {}
+    local backpack = target:FindFirstChildOfClass("Backpack")
+
+    if backpack then
+        for _, item in ipairs(backpack:GetChildren()) do
+            if item:IsA("Tool") then
+                table.insert(items, item.Name)
+            end
+        end
+    end
+
+    local character = target.Character
+
+    if character then
+        for _, item in ipairs(character:GetChildren()) do
+            if item:IsA("Tool") then
+                table.insert(items, item.Name)
+            end
+        end
+    end
+
+    inventoryCountLabel.Text = "الأدوات الظاهرة: " .. #items
+
+    if #items == 0 then
+        addInventoryItem("لا توجد أدوات ظاهرة أو المحتويات غير متاحة", COLORS.Muted)
+    else
+        for _, itemName in ipairs(items) do
+            addInventoryItem("◆   " .. itemName, COLORS.Text)
+        end
+    end
+end
+
+searchBtn.Activated:Connect(inspectPlayer)
+
+searchBox.FocusLost:Connect(function(enterPressed)
+    if enterPressed then
+        inspectPlayer()
+    end
+end)
+
+--==================================================
+-- TARGET SELECTOR
+--==================================================
+
+local selectingTarget = false
+local selectedTarget = nil
+
+local targetStatus = label(playerPage, "الهدف الحالي: لا يوجد", UDim2.new(1, -32, 0, 22), UDim2.fromOffset(16, 310), 10, COLORS.Muted)
+
+local targetSelectButton = makeButton(playerPage, "تحديد لاعب بالنقر", UDim2.new(1, -32, 0, 30), UDim2.fromOffset(16, 336), COLORS.Accent)
+
+local function getPlayerFromTarget(part)
+    if not part then return nil end
+
+    local model = part:FindFirstAncestorOfClass("Model")
+    if not model then return nil end
+
+    return Players:GetPlayerFromCharacter(model)
+end
+
+targetSelectButton.Activated:Connect(function()
+    selectingTarget = not selectingTarget
+
+    if selectingTarget then
+        targetSelectButton.Text = "وضع التحديد مفعّل"
+        targetSelectButton.BackgroundColor3 = COLORS.Green
+    else
+        targetSelectButton.Text = "تحديد لاعب بالنقر"
+        targetSelectButton.BackgroundColor3 = COLORS.Accent
+    end
+end)
+
+mouse.Button1Down:Connect(function()
+    if not selectingTarget then return end
+    if UserInputService:GetFocusedTextBox() then return end
+
+    local target = getPlayerFromTarget(mouse.Target)
+
+    if not target or target == player then return end
+
+    selectedTarget = target
+    selectingTarget = false
+
+    searchBox.Text = target.Name
+    targetStatus.Text = "الهدف الحالي: " .. target.DisplayName
+
+    targetSelectButton.Text = "تحديد لاعب بالنقر"
+    targetSelectButton.BackgroundColor3 = COLORS.Accent
+
+    switchPage("Player")
+    inspectPlayer()
+end)
+
+Players.PlayerRemoving:Connect(function(leavingPlayer)
+    if selectedTarget == leavingPlayer then
+        selectedTarget = nil
+        targetStatus.Text = "الهدف الحالي: لا يوجد"
+    end
+end)
+
+--==================================================
+-- ANTI PAGE
+--==================================================
+
+label(antiPage, "المضادات", UDim2.new(1, -24, 0, 30), UDim2.fromOffset(12, 12), 18, COLORS.Text)
+label(antiPage, "أنظمة الحماية ومقاومة التأثيرات", UDim2.new(1, -24, 0, 20), UDim2.fromOffset(12, 42), 10, COLORS.Muted)
+
+local antiCard = new("Frame", {
+    Name = "AntiWhipCard",
+    Size = UDim2.new(1, -24, 0, 112),
+    Position = UDim2.fromOffset(12, 77),
+    BackgroundColor3 = COLORS.Panel,
+    BorderSizePixel = 0,
+}, antiPage)
+
+round(antiCard, 12)
+outline(antiCard, COLORS.Border)
+
+new("Frame", {
+    Size = UDim2.fromOffset(3, 75),
+    Position = UDim2.fromOffset(0, 18),
+    BackgroundColor3 = COLORS.Purple,
+    BorderSizePixel = 0,
+}, antiCard)
+
+label(antiCard, "مضاد السوط", UDim2.new(1, -120, 0, 25), UDim2.fromOffset(13, 12), 13, COLORS.Text)
+label(antiCard, "مقاومة الاندفاع والدفع", UDim2.new(1, -120, 0, 25), UDim2.fromOffset(13, 40), 9, COLORS.Muted)
+
+local antiEnabled = false
+
+local antiButton = makeButton(antiCard, "تشغيل", UDim2.fromOffset(86, 36), UDim2.new(1, -98, 0.5, -18), COLORS.Green)
+
+local antiStatusCard = new("Frame", {
+    Size = UDim2.new(1, -24, 0, 95),
+    Position = UDim2.fromOffset(12, 201),
+    BackgroundColor3 = COLORS.Panel,
+    BorderSizePixel = 0,
+}, antiPage)
+
+round(antiStatusCard, 11)
+outline(antiStatusCard, COLORS.Border)
+
+label(antiStatusCard, "ANTI-WHIP STATUS", UDim2.new(1, -24, 0, 20), UDim2.fromOffset(12, 8), 9, COLORS.Muted)
+
+local antiStatus = label(antiStatusCard, "الحالة: متوقف", UDim2.new(1, -24, 0, 24), UDim2.fromOffset(12, 31), 11, COLORS.Red)
+
+local speedLabel = label(antiStatusCard, "مقاومة الدفع: غير مفعّلة", UDim2.new(1, -24, 0, 22), UDim2.fromOffset(12, 57), 10, COLORS.Text)
+
+--==================================================
+-- ANTI-WHIP PROTECTION
+--==================================================
+
+local antiConnection = nil
+
+local KNOCKBACK_THRESHOLD = 18
+local ROTATION_THRESHOLD = 2.5
+
+local function stopAntiWhip()
+    if antiConnection then
+        antiConnection:Disconnect()
+        antiConnection = nil
+    end
+
+    antiEnabled = false
+
+    antiButton.Text = "تشغيل"
+    antiButton.BackgroundColor3 = COLORS.Green
+
+    antiStatus.Text = "الحالة: متوقف"
+    antiStatus.TextColor3 = COLORS.Red
+
+    speedLabel.Text = "مقاومة الدفع: غير مفعّلة"
+end
+
+local function startAntiWhip()
+    if antiConnection then
+        antiConnection:Disconnect()
+        antiConnection = nil
+    end
+
+    antiEnabled = true
+
+    antiButton.Text = "إيقاف"
+    antiButton.BackgroundColor3 = COLORS.Red
+
+    antiStatus.Text = "الحالة: الحماية تعمل"
+    antiStatus.TextColor3 = COLORS.Green
+
+    speedLabel.Text = "مقاومة الاندفاع والدوران مفعّلة"
+
+    antiConnection = RunService.Heartbeat:Connect(function()
+        if not antiEnabled then return end
+
+        local character = player.Character
+        if not character then return end
+
+        local humanoid = character:FindFirstChildOfClass("Humanoid")
+        local root = character:FindFirstChild("HumanoidRootPart")
+
+        if not humanoid or not root then return end
+        if humanoid.Health <= 0 then return end
+-- منع سقوط الشخصية بسبب ضربة السوط
+humanoid.PlatformStand = false
+
+humanoid:SetStateEnabled(
+    Enum.HumanoidStateType.FallingDown,
+    false
+)
+
+humanoid:SetStateEnabled(
+    Enum.HumanoidStateType.Ragdoll,
+    false
+)
+
+humanoid:SetStateEnabled(
+    Enum.HumanoidStateType.PlatformStanding,
+    false
+)
+
+local state = humanoid:GetState()
+
+if state == Enum.HumanoidStateType.FallingDown
+    or state == Enum.HumanoidStateType.Ragdoll
+    or state == Enum.HumanoidStateType.PlatformStanding then
+
+    humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+end
+
+        local currentVelocity = root.AssemblyLinearVelocity
+
+        -- الحركة الطبيعية المطلوبة
+        local expectedVelocity = humanoid.MoveDirection * humanoid.WalkSpeed
+
+        -- مقاومة الاندفاع الأفقي
+        local horizontalVelocity = Vector3.new(
+            currentVelocity.X,
+            0,
+            currentVelocity.Z
+        )
+
+        local extraVelocity = horizontalVelocity - expectedVelocity
+
+        if extraVelocity.Magnitude > KNOCKBACK_THRESHOLD then
+            root.AssemblyLinearVelocity = Vector3.new(
+                expectedVelocity.X,
+                currentVelocity.Y,
+                expectedVelocity.Z
+            )
+        end
+
+        -- مقاومة دوران الشخصية الزائد
+        local angularVelocity = root.AssemblyAngularVelocity
+
+        if angularVelocity.Magnitude > ROTATION_THRESHOLD then
+            root.AssemblyAngularVelocity = Vector3.zero
+        end
+    end)
+end
+
+antiButton.Activated:Connect(function()
+    if antiEnabled then
+        stopAntiWhip()
+    else
+        startAntiWhip()
+    end
+end)
+
+--==================================================
+-- RESPAWN HANDLING
+--==================================================
+
+player.CharacterAdded:Connect(function()
+    if antiEnabled then
+        task.wait(1)
+
+        if antiEnabled then
+            startAntiWhip()
+        end
+    end
+end)
+
+--==================================================
+-- DRAGGABLE TOGGLE BUTTON
+--==================================================
+
+local toggleBtn = makeButton(gui, "✕", UDim2.fromOffset(44, 44), UDim2.new(0, 14, 0.5, -22), COLORS.Accent)
+
+toggleBtn.Name = "ToggleButton"
+toggleBtn.TextSize = 18
+toggleBtn.ZIndex = 10
+toggleBtn.Active = true
+
+round(toggleBtn, 13)
+outline(toggleBtn, COLORS.Border)
+
+local draggingToggle = false
+local toggleDragInput
+local toggleDragStart
+local toggleStartPosition
+local toggleMoved = false
+
+toggleBtn.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+        draggingToggle = true
+        toggleDragInput = input
+        toggleDragStart = input.Position
+        toggleStartPosition = toggleBtn.Position
+        toggleMoved = false
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if not draggingToggle then return end
+
+    if input.UserInputType ~= Enum.UserInputType.MouseMovement
+        and input ~= toggleDragInput then
+        return
+    end
+
+    local delta = input.Position - toggleDragStart
+
+    if delta.Magnitude > 5 then
+        toggleMoved = true
+    end
+
+    camera = workspace.CurrentCamera
+    if not camera then return end
+
+    local viewport = camera.ViewportSize
+
+    local newX = toggleStartPosition.X.Offset + delta.X
+    local newY = toggleStartPosition.Y.Offset + delta.Y
+
+    newX = math.clamp(newX, 0, viewport.X - toggleBtn.AbsoluteSize.X)
+    newY = math.clamp(newY, 0, viewport.Y - toggleBtn.AbsoluteSize.Y)
+
+    toggleBtn.Position = UDim2.fromOffset(newX, newY)
+end)
+
+local function toggleWindow()
+    window.Visible = not window.Visible
+
+    if window.Visible then
+        toggleBtn.Text = "✕"
+        toggleBtn.BackgroundColor3 = COLORS.Accent
+    else
+        toggleBtn.Text = "☰"
+        toggleBtn.BackgroundColor3 = COLORS.Green
+    end
+end
+
+UserInputService.InputEnded:Connect(function(input)
+    if not draggingToggle then return end
+
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+        if not toggleMoved then
+            toggleWindow()
+        end
+
+        draggingToggle = false
+        toggleDragInput = nil
+    end
+end)
+
+--==================================================
+-- INITIALIZATION
+--==================================================
+
+switchPage("Home")
+
+print("====================================")
+print("MILLER PANEL V2 LOADED")
+print("Developer: Miller")
+print("Status: Script Under Testing")
+print("====================================")
